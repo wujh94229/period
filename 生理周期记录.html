@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#F48FB1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>生理周期记录</title>
+<style>
+:root{
+  --pink:#EC6A9C; --deep:#D6336C; --purple:#AB47BC; --orange:#FB8C00;
+  --bg:#FFF3F6; --card:#FFFFFF; --txt:#533645; --muted:#B08A9B;
+  --red:#F26D9A; --green:#7CB342;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+     background:var(--bg);color:var(--txt);font-size:15px}
+header{background:linear-gradient(135deg,#F8BBD0,#F48FB1);color:#fff;
+       padding:18px 16px 14px;font-size:19px;font-weight:700;letter-spacing:1px;
+       text-shadow:0 1px 2px rgba(0,0,0,.12)}
+main{padding:14px 12px 86px;max-width:520px;margin:0 auto}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;
+      box-shadow:0 2px 10px rgba(214,51,108,.08)}
+.hidden{display:none!important}
+h3{margin:0 0 10px;font-size:15px;color:var(--deep)}
+
+/* ---- 今日 ---- */
+.center{text-align:center;padding:22px 16px}
+.badge{display:inline-block;padding:6px 18px;border-radius:999px;font-weight:700;font-size:14px;margin-bottom:14px}
+.p-period{background:var(--red);color:#fff}
+.p-pred{background:#fff;border:1.5px dashed var(--red);color:var(--deep)}
+.p-ovu{background:var(--purple);color:#fff}
+.p-fert{background:#FFE3C0;color:#B26A00}
+.p-safe{background:#E6F4EA;color:#4C8C4A}
+.big{font-size:46px;font-weight:800;color:var(--deep);line-height:1.1}
+.big small{font-size:16px;font-weight:600;color:var(--muted);margin-left:4px}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.late .big{color:var(--orange)}
+.info-line{display:flex;justify-content:space-between;padding:9px 4px;border-top:1px dashed #F3DCE5;font-size:14px}
+.info-line:first-of-type{border-top:none;margin-top:14px}
+.info-line b{color:var(--deep);font-weight:600}
+.hint{background:#FFF8E1;color:#8D6E00;font-size:12.5px;border-radius:10px;padding:8px 10px;margin-top:12px;text-align:left}
+
+/* ---- 日历 ---- */
+.cal-head{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px}
+.cal-head button{border:none;background:#FCE4EC;color:var(--deep);border-radius:10px;
+                 padding:6px 12px;font-size:15px;cursor:pointer}
+.cal-head .title{font-weight:700;font-size:16px;min-width:110px;text-align:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.cal-wk{font-size:12px;color:var(--muted);margin-bottom:6px}
+.cal-cell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
+.cd{width:35px;height:35px;line-height:35px;border-radius:50%;font-size:13.5px;cursor:pointer}
+.cd-period{background:var(--red);color:#fff;font-weight:600}
+.cd-pred{border:1.5px dashed var(--red);color:var(--deep);background:#FFF8FA;line-height:32px}
+.cd-ovu{background:var(--purple);color:#fff;font-weight:600}
+.cd-fert{background:#FFE3C0;color:#B26A00}
+.cd-safe{background:#E6F4EA;color:#4C8C4A}
+.cd-today{box-shadow:0 0 0 2.5px var(--deep);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.lg-period{background:var(--red)} .lg-pred{border:1.5px dashed var(--red)}
+.lg-ovu{background:var(--purple)} .lg-fert{background:#FFE3C0} .lg-safe{background:#E6F4EA}
+
+/* ---- 记录 ---- */
+form label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=date],input[type=number]{width:100%;padding:11px 12px;border:1.5px solid #F3D3E0;
+  border-radius:12px;font-size:15px;color:var(--txt);background:#FFFAFC;outline:none}
+input:focus{border-color:var(--pink)}
+.btn{display:block;width:100%;border:none;background:linear-gradient(135deg,#F48FB1,#EC6A9C);
+  color:#fff;font-size:16px;font-weight:700;padding:13px;border-radius:14px;margin-top:14px;cursor:pointer}
+.btn:active{opacity:.85}
+.btn-ghost{background:#fff;color:var(--deep);border:1.5px solid #F3D3E0;box-shadow:none}
+.btn-danger{background:#fff;color:#D32F2F;border:1.5px solid #F2B8B5;box-shadow:none}
+.btn-sm{display:inline-block;width:auto;padding:7px 14px;font-size:13px;border-radius:10px;margin:0}
+.edit-banner{background:#FFF3E0;border-radius:10px;padding:8px 12px;font-size:13px;color:#B26A00;
+  display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.rec-row{display:flex;align-items:center;padding:11px 2px;border-bottom:1px dashed #F3DCE5}
+.rec-row:last-child{border-bottom:none}
+.rec-main{flex:1;min-width:0}
+.rec-dates{font-weight:600;font-size:14.5px}
+.rec-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.tag-live{display:inline-block;background:#E8F5E9;color:#4C8C4A;font-size:11px;
+  border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.rec-acts button{border:none;background:none;font-size:18px;padding:6px;cursor:pointer}
+.empty{text-align:center;color:var(--muted);font-size:13.5px;padding:18px 0}
+
+/* ---- 设置 ---- */
+.tip{font-size:12.5px;color:var(--muted);line-height:1.7;margin:6px 0 0}
+.row-btns{display:flex;gap:10px}
+.row-btns .btn{margin-top:10px}
+
+/* ---- 底部导航 ---- */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;
+    box-shadow:0 -2px 12px rgba(214,51,108,.10);max-width:520px;margin:0 auto}
+nav button{flex:1;border:none;background:none;padding:9px 0 8px;font-size:20px;cursor:pointer;
+  color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px}
+nav button span{font-size:11px}
+nav button.on{color:var(--deep);font-weight:700}
+
+/* ---- 提示浮层 ---- */
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(10px);
+  background:rgba(83,54,69,.92);color:#fff;font-size:13.5px;padding:10px 18px;border-radius:12px;
+  opacity:0;pointer-events:none;transition:.25s;max-width:82vw;text-align:center;z-index:99}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.demo-bar{background:#FFF3E0;color:#B26A00;font-size:13px;border-radius:12px;
+  padding:9px 12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<header>🌸 生理周期记录</header>
+<main>
+
+  <!-- 演示提示条 -->
+  <div id="demo-bar" class="demo-bar hidden">
+    <span>当前为演示数据，体验后可退出</span>
+    <button class="btn btn-sm btn-ghost" id="demo-exit">退出演示</button>
+  </div>
+
+  <!-- ===== 今日 ===== -->
+  <section id="tab-today" class="tab">
+    <div class="card center" id="status-card">
+      <div class="badge" id="phase-badge"></div>
+      <div class="big" id="big-num"></div>
+      <div class="sub" id="big-label"></div>
+      <div id="info-lines"></div>
+      <div class="hint hidden" id="calibrate-hint">周期目前按默认 28 天估算，记录满 2 次经期后自动校准。</div>
+    </div>
+    <div class="card center hidden" id="empty-card">
+      <div style="font-size:40px">👋</div>
+      <p style="margin:10px 0">欢迎使用～<br>先记录一次经期，开始智能预测</p>
+      <button class="btn btn-sm" id="go-record" style="margin:0 auto">去记录</button>
+    </div>
+  </section>
+
+  <!-- ===== 日历 ===== -->
+  <section id="tab-cal" class="tab hidden">
+    <div class="card">
+      <div class="cal-head">
+        <button id="cal-prev">‹</button>
+        <span class="title" id="cal-title"></span>
+        <button id="cal-next">›</button>
+        <button id="cal-today">今天</button>
+      </div>
+      <div class="cal-grid cal-wk"><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div></div>
+      <div class="cal-grid" id="cal-days"></div>
+      <div class="legend">
+        <span><i class="lg-period"></i>经期</span>
+        <span><i class="lg-pred"></i>预测经期</span>
+        <span><i class="lg-ovu"></i>排卵日</span>
+        <span><i class="lg-fert"></i>易孕期</span>
+        <span><i class="lg-safe"></i>安全期</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 记录 ===== -->
+  <section id="tab-rec" class="tab hidden">
+    <div class="card">
+      <div id="edit-banner" class="edit-banner hidden">
+        <span id="edit-what"></span>
+        <button class="btn btn-sm btn-ghost" id="edit-cancel">取消</button>
+      </div>
+      <h3 id="form-title">记录经期</h3>
+      <form id="rec-form">
+        <label>开始日期</label>
+        <input type="date" id="f-start" required>
+        <label>结束日期（留空 = 经期进行中）</label>
+        <input type="date" id="f-end">
+        <button class="btn" type="submit" id="save-btn">保存记录</button>
+      </form>
+    </div>
+    <div class="card">
+      <h3>历史记录</h3>
+      <div id="rec-list"></div>
+    </div>
+  </section>
+
+  <!-- ===== 设置 ===== -->
+  <section id="tab-set" class="tab hidden">
+    <div class="card">
+      <h3>周期设置</h3>
+      <label>周期长度（天，留空 = 自动按历史计算）</label>
+      <input type="number" id="set-cycle" placeholder="" min="15" max="60">
+      <button class="btn" id="set-save">保存设置</button>
+      <p class="tip" id="set-cycle-tip"></p>
+    </div>
+    <div class="card">
+      <h3>数据备份</h3>
+      <div class="row-btns">
+        <button class="btn btn-ghost" id="btn-export">📤 导出备份</button>
+        <button class="btn btn-ghost" id="btn-import">📥 导入备份</button>
+      </div>
+      <input type="file" id="file-import" accept=".json,application/json" class="hidden">
+      <p class="tip">数据只保存在本机浏览器里，换手机或清理浏览器前请先导出备份文件。</p>
+    </div>
+    <div class="card">
+      <h3>危险操作</h3>
+      <button class="btn btn-danger" id="btn-clear">🗑 清空全部数据</button>
+    </div>
+    <div class="card">
+      <h3>使用说明</h3>
+      <p class="tip">
+        1. 把本文件发到手机（微信传输助手 / 数据线），用系统浏览器打开；微信内打开可能无法保存数据，请选「用浏览器打开」。<br>
+        2. 安卓：浏览器菜单 → 添加到主屏幕；iPhone：Safari 分享 → 添加到主屏幕。之后可像 APP 一样点开使用。<br>
+        3. 全部数据仅存储在本机，不会上传任何服务器；清除浏览器数据会删掉记录，请定期导出备份。<br>
+        4. 经期预测按历史平均值估算，仅供生活参考，不能作为避孕或医疗依据；周期不规律时误差较大。
+      </p>
+    </div>
+  </section>
+</main>
+
+<nav id="navbar">
+  <button data-tab="today" class="on">🏠<span>今日</span></button>
+  <button data-tab="cal">📅<span>日历</span></button>
+  <button data-tab="rec">📝<span>记录</span></button>
+  <button data-tab="set">⚙️<span>设置</span></button>
+</nav>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* ================= 基础 ================= */
+const KEY = 'xql_period_v1';
+const $ = id => document.getElementById(id);
+
+function s2d(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function d2s(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function addDays(s,n){ const d=s2d(s); d.setDate(d.getDate()+n); return d2s(d); }
+function diffDays(a,b){ return Math.round((s2d(b)-s2d(a))/864e5); }
+function today(){ return d2s(new Date()); }
+function fmtMD(s){ const d=s2d(s); return (d.getMonth()+1)+'月'+d.getDate()+'日'; }
+function fmtFull(s){ const d=s2d(s); return (d.getMonth()+1)+'月'+d.getDate()+'日 周'+'日一二三四五六'[d.getDay()]; }
+
+function normalize(o){
+  const ps=(o&&Array.isArray(o.periods)?o.periods:[])
+    .filter(p=>p&&/^\d{4}-\d{2}-\d{2}$/.test(p.start||''))
+    .map(p=>({start:p.start, end:/^\d{4}-\d{2}-\d{2}$/.test(p.end||'')?p.end:null}));
+  const seen=new Set(); const uniq=ps.filter(p=>!seen.has(p.start)&&seen.add(p.start));
+  uniq.sort((a,b)=>a.start<b.start?-1:1);
+  const cm=parseInt(o&&o.cycleManual,10);
+  return {periods:uniq, cycleManual:(cm>=15&&cm<=60)?cm:0};
+}
+function load(){
+  try{ const raw=localStorage.getItem(KEY); if(raw) return normalize(JSON.parse(raw)); }catch(e){}
+  return {periods:[],cycleManual:0};
+}
+let DB=load();
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){ toast('保存失败：浏览器存储不可用'); } }
+
+/* ================= 周期算法 ================= */
+function cycleLen(){
+  if(DB.cycleManual) return DB.cycleManual;
+  const ps=DB.periods;
+  if(ps.length<2) return 28;
+  const n=Math.min(6,ps.length-1); let sum=0;
+  for(let i=ps.length-n;i<ps.length;i++) sum+=diffDays(ps[i-1].start,ps[i].start);
+  return Math.max(15,Math.round(sum/n));
+}
+function periodLen(){
+  const closed=DB.periods.filter(p=>p.end);
+  if(!closed.length) return 5;
+  const n=Math.min(6,closed.length); let sum=0;
+  for(let i=closed.length-n;i<closed.length;i++) sum+=diffDays(closed[i].start,closed[i].end)+1;
+  return Math.max(1,Math.round(sum/n));
+}
+function lastStart(){
+  const t=today();
+  for(let i=DB.periods.length-1;i>=0;i--) if(DB.periods[i].start<=t) return DB.periods[i];
+  return DB.periods.length?DB.periods[0]:null;
+}
+function nextPredictions(count){
+  const lp=lastStart(); if(!lp) return [];
+  const cl=cycleLen(); const out=[]; let s=lp.start;
+  for(let k=0;k<count;k++){ s=addDays(s,cl); out.push(s); }
+  return out;
+}
+/* 生成日历标记：period=实际经期 pred=预测经期 ovu=排卵日 fert=易孕 */
+function buildMarks(){
+  const marks={}; const mark=(d,k)=>{ (marks[d]||(marks[d]={}))[k]=1; };
+  const t=today();
+  for(const p of DB.periods){
+    let e=p.end;
+    if(!e){                                  // 进行中的经期：画到今天（最长 periodLen()+10 天防失控）
+      e=t; const cap=addDays(p.start,periodLen()+10);
+      if(diffDays(p.start,e)>periodLen()+10) e=cap;
+      if(e<p.start) e=p.start;
+    }
+    for(let d=p.start;d<=e;d=addDays(d,1)) mark(d,'period');
+  }
+  const last=DB.periods.length?DB.periods[DB.periods.length-1]:null;
+  if(last){
+    const cutoff=last.end||last.start;       // 预测只画在最近一次实际经期之后
+    for(const pred of nextPredictions(3)){
+      for(let i=0;i<periodLen();i++){ const d=addDays(pred,i); if(d>cutoff) mark(d,'pred'); }
+      const ovu=addDays(pred,-14);
+      for(let i=-5;i<=4;i++){
+        const d=addDays(ovu,i); if(d<=cutoff) continue;
+        mark(d, i===0?'ovu':'fert');
+      }
+    }
+  }
+  return marks;
+}
+function dayPhase(date,marks){
+  const m=marks[date]||{};
+  if(m.period) return 'period';
+  if(m.pred) return 'pred';
+  if(m.ovu) return 'ovu';
+  if(m.fert) return 'fert';
+  return 'safe';
+}
+const PHASES={
+  period:{name:'🔴 经期中',   cls:'p-period'},
+  pred:  {name:'📅 预测经期', cls:'p-pred'},
+  ovu:   {name:'🟣 排卵日',   cls:'p-ovu'},
+  fert:  {name:'🟠 易孕期',   cls:'p-fert'},
+  safe:  {name:'🟢 安全期',   cls:'p-safe'},
+};
+
+/* ================= 今日页 ================= */
+function renderToday(){
+  const has=DB.periods.length>0;
+  $('empty-card').classList.toggle('hidden',has);
+  $('status-card').classList.toggle('hidden',!has);
+  if(!has) return;
+  const t=today(), marks=buildMarks(), lp=lastStart();
+  const phase=dayPhase(t,marks), ph=PHASES[phase];
+  const badge=$('phase-badge');
+  badge.textContent=ph.name; badge.className='badge '+ph.cls;
+
+  const cd=diffDays(lp.start,t)+1;                 // 本周期第几天
+  const pred0=nextPredictions(1)[0];
+  const remain=diffDays(t,pred0);
+  const big=$('big-num'), label=$('big-label');
+  const card=$('status-card'); card.classList.remove('late');
+
+  if(phase==='period'){
+    big.innerHTML=`第 ${cd} <small>天</small>`;
+    label.textContent='经期进行中';
+  }else if(remain<0){
+    card.classList.add('late');
+    big.innerHTML=`${-remain} <small>天</small>`;
+    label.textContent='经期已推迟（建议补记实际开始日）';
+  }else{
+    big.innerHTML=`${remain} <small>天</small>`;
+    label.textContent='后进入下次经期';
+  }
+
+  const ovu=addDays(pred0,-14);
+  const lines=[
+    ['📅 预计下次经期', fmtFull(pred0)],
+    ['🟣 排卵日', fmtFull(ovu)],
+    ['🟠 易孕期', fmtMD(addDays(ovu,-5))+' ~ '+fmtMD(addDays(ovu,4))],
+    ['📖 本周期第几天', `第 ${cd} 天`],
+    ['📏 周期 / 经期长度', `约 ${cycleLen()} 天 / 约 ${periodLen()} 天`],
+  ];
+  $('info-lines').innerHTML=lines.map(([k,v])=>`<div class="info-line"><span>${k}</span><b>${v}</b></div>`).join('');
+  $('calibrate-hint').classList.toggle('hidden', DB.cycleManual||DB.periods.length>=2);
+}
+
+/* ================= 日历页 ================= */
+let calY=new Date().getFullYear(), calM=new Date().getMonth();
+function renderCal(){
+  $('cal-title').textContent=`${calY}年${calM+1}月`;
+  const marks=buildMarks(), t=today();
+  const shift=(new Date(calY,calM,1).getDay()+6)%7;          // 周一=0
+  const days=new Date(calY,calM+1,0).getDate();
+  let html='';
+  for(let i=0;i<shift;i++) html+='<div class="cal-cell"></div>';
+  for(let d=1;d<=days;d++){
+    const ds=d2s(new Date(calY,calM,d));
+    const ph=dayPhase(ds,marks);
+    let cls='cd-'+(ph==='safe'?'safe':ph);
+    if(ds===t) cls+=' cd-today';
+    html+=`<div class="cal-cell"><span class="${cls}" data-date="${ds}">${d}</span></div>`;
+  }
+  $('cal-days').innerHTML=html;
+}
+$('cal-prev').onclick=()=>{ calM--; if(calM<0){calM=11;calY--;} renderCal(); };
+$('cal-next').onclick=()=>{ calM++; if(calM>11){calM=0;calY++;} renderCal(); };
+$('cal-today').onclick=()=>{ const d=new Date(); calY=d.getFullYear(); calM=d.getMonth(); renderCal(); };
+$('cal-days').addEventListener('click',e=>{
+  const c=e.target.closest('[data-date]'); if(!c) return;
+  const marks=buildMarks(), ds=c.dataset.date;
+  toast(fmtFull(ds)+' · '+PHASES[dayPhase(ds,marks)].name.slice(2));
+});
+
+/* ================= 记录页 ================= */
+let editingIdx=-1;
+function renderRecs(){
+  const box=$('rec-list');
+  if(!DB.periods.length){ box.innerHTML='<div class="empty">还没有记录，先在上方添加一条吧～</div>'; return; }
+  let html='';
+  for(let i=DB.periods.length-1;i>=0;i--){
+    const p=DB.periods[i];
+    const len=p.end? (diffDays(p.start,p.end)+1)+'天' : '经期中';
+    const gap=i>0? diffDays(DB.periods[i-1].start,p.start) : null;
+    const sub=`${len}${gap?` · 周期${gap}天`:''}`;
+    html+=`<div class="rec-row">
+      <div class="rec-main">
+        <div class="rec-dates">${fmtMD(p.start)}${p.end?' ~ '+fmtMD(p.end):''}${p.end?'':'<span class="tag-live">进行中</span>'}</div>
+        <div class="rec-sub">${sub}</div>
+      </div>
+      <div class="rec-acts">
+        <button data-act="edit" data-idx="${i}" title="编辑">✏️</button>
+        <button data-act="del" data-idx="${i}" title="删除">🗑️</button>
+      </div>
+    </div>`;
+  }
+  box.innerHTML=html;
+}
+$('rec-list').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]'); if(!b) return;
+  const i=+b.dataset.idx, p=DB.periods[i];
+  if(b.dataset.act==='del'){
+    if(confirm(`删除 ${fmtMD(p.start)} 开始的这条记录？`)){
+      DB.periods.splice(i,1); save(); editingIdx=-1; resetForm(); renderAll(); toast('已删除');
+    }
+  }else{
+    editingIdx=i;
+    $('f-start').value=p.start; $('f-end').value=p.end||'';
+    $('edit-banner').classList.remove('hidden');
+    $('edit-what').textContent=`正在编辑 ${fmtMD(p.start)} 的记录`;
+    $('form-title').textContent='编辑经期';
+    $('save-btn').textContent='保存修改';
+    $('tab-rec').scrollIntoView();
+  }
+});
+function resetForm(){
+  editingIdx=-1;
+  $('rec-form').reset();
+  $('edit-banner').classList.add('hidden');
+  $('form-title').textContent='记录经期';
+  $('save-btn').textContent='保存记录';
+}
+$('edit-cancel').onclick=resetForm;
+$('rec-form').onsubmit=e=>{
+  e.preventDefault();
+  const s=$('f-start').value, en=$('f-end').value||null, t=today();
+  if(!s){ toast('请选择开始日期'); return; }
+  if(en&&en<s){ toast('结束日期不能早于开始日期'); return; }
+  if(en&&en>t){ toast('结束日期不能晚于今天'); return; }
+  if(s>t){ toast('开始日期不能晚于今天'); return; }
+  if(editingIdx>=0){
+    DB.periods[editingIdx]={start:s,end:en};
+  }else{
+    if(DB.periods.some(p=>p.start===s)){ toast('该日期已有记录，请在下方列表中编辑'); return; }
+    const open=DB.periods.filter(p=>!p.end&&p.start<s).pop();   // 新开始 → 自动结束上一段进行中经期
+    if(open){ open.end=addDays(s,-1); toast('已自动结束上一段经期'); }
+    DB.periods.push({start:s,end:en});
+  }
+  DB.periods.sort((a,b)=>a.start<b.start?-1:1);
+  save(); resetForm(); renderAll(); toast('已保存 ✓');
+};
+
+/* ================= 设置页 ================= */
+function syncSettings(){
+  $('set-cycle').value=DB.cycleManual||'';
+  $('set-cycle').placeholder=`${cycleLen()}天（自动计算）`;
+  $('set-cycle-tip').textContent=`当前生效：周期约 ${cycleLen()} 天，经期约 ${periodLen()} 天。历史记录越多，预测越准。`;
+}
+$('set-save').onclick=()=>{
+  const v=parseInt($('set-cycle').value,10);
+  if(!v){ DB.cycleManual=0; toast('已恢复自动计算'); }
+  else if(v>=15&&v<=60){ DB.cycleManual=v; toast(`已手动设定周期 ${v} 天`); }
+  else{ toast('请输入 15~60 之间的天数'); return; }
+  save(); renderAll();
+};
+$('btn-export').onclick=()=>{
+  const blob=new Blob([JSON.stringify(DB,null,1)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`生理周期备份_${today().replace(/-/g,'')}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  toast('备份文件已开始下载');
+};
+$('btn-import').onclick=()=>$('file-import').click();
+$('file-import').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const o=normalize(JSON.parse(r.result));
+      if(!o.periods.length){ toast('备份文件里没有有效记录'); return; }
+      if(confirm(`导入 ${o.periods.length} 条记录，将覆盖当前 ${DB.periods.length} 条，确定？`)){
+        DB=o; save(); renderAll(); toast('导入成功 ✓');
+      }
+    }catch(err){ toast('文件格式不对，请选择本工具导出的备份'); }
+  };
+  r.readAsText(f); e.target.value='';
+};
+$('btn-clear').onclick=()=>{
+  if(!confirm('确定清空全部经期记录？此操作不可恢复！')) return;
+  if(!confirm('再次确认：真的要清空吗？建议先导出备份。')) return;
+  try{ localStorage.removeItem(KEY); }catch(e){}
+  DB=load(); renderAll(); toast('已清空');
+};
+
+/* ================= 演示模式 ================= */
+const QS=new URLSearchParams(location.search);
+if(QS.has('demo')&&!localStorage.getItem(KEY)){
+  const t=today();
+  DB=normalize({periods:[
+    {start:addDays(t,-63),end:addDays(t,-58)},
+    {start:addDays(t,-35),end:addDays(t,-31)},
+    {start:addDays(t,-7), end:addDays(t,-3)},
+  ]});
+}
+if(QS.has('demo')&&DB.periods.length===3&&diffDays(DB.periods[0].start,today())===63)
+  $('demo-bar').classList.remove('hidden');
+$('demo-exit').onclick=()=>{ try{localStorage.removeItem(KEY);}catch(e){} location.replace(location.pathname); };
+
+/* ================= 导航与初始化 ================= */
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(s=>s.classList.add('hidden'));
+  $('tab-'+name).classList.remove('hidden');
+  document.querySelectorAll('#navbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===name));
+}
+document.querySelectorAll('#navbar button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('go-record').onclick=()=>showTab('rec');
+
+let toastTimer;
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function renderAll(){ renderToday(); renderCal(); renderRecs(); syncSettings(); }
+
+(function init(){
+  const t=today();
+  $('f-start').max=t; $('f-end').max=t;
+  renderAll();
+  const st=QS.get('tab');                       // 支持 ?tab=cal 直达某页（便于测试）
+  showTab(['today','cal','rec','set'].includes(st)?st:'today');
+  const mo=parseInt(QS.get('m'),10);            // 支持 ?m=±N 深链到相对月份
+  if(mo){ const d0=new Date(calY,calM+mo,1); calY=d0.getFullYear(); calM=d0.getMonth(); renderCal(); }
+})();
+</script>
+</body>
+</html>
